@@ -21,7 +21,6 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
     <div class="hero-media absolute inset-0 overflow-hidden bg-ink">
       <video
         class="hero-video absolute inset-0 h-full w-full object-cover"
-        src={site.hero.video}
         poster={poster.src}
         autoplay
         muted
@@ -29,9 +28,19 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
         playsinline
         preload="metadata"
         aria-hidden="true"
-      ></video>
+      >
+        <source src={site.hero.videoMobile} type="video/mp4" media="(max-width: 768px)" />
+        <source src={site.hero.video} type="video/mp4" />
+      </video>
       <!-- 글씨가 잘 보이도록 전체를 고르게 살짝 어둡게 (아래만 진해지는 그림자 X) -->
-      <div class="hero-shade absolute inset-0 bg-black/35"></div>
+      <div class="hero-shade absolute inset-0 bg-black/30"></div>
+    </div>
+
+    <!-- 영상이 꽉 차면 떠오르는 문구: 굵은 한 줄 (좁은 화면에선 두 줄로 고르게 나뉨) -->
+    <div class="hero-copy pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center text-paper">
+      <p class="hero-copy-line text-[clamp(22px,3.4vw,52px)] font-extrabold leading-[1.15] tracking-[-0.01em] text-balance">
+        WE STRIVE FOR THE PERFECT PRODUCT
+      </p>
     </div>
 
     <!-- 첫 화면 로고 (세로형 로고 그림, public/images/brand/logo.svg). 바깥은 스크롤용, 안쪽은 처음 등장용
@@ -88,6 +97,9 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
   }
   .motion .hero-video { transform: scale(1.15); will-change: transform; }
   .motion .hero-shade { opacity: 0; }
+  /* 밝은 장면에서도 글씨가 읽히도록 옅은 그림자 */
+  .hero-copy { text-shadow: 0 1px 18px rgb(0 0 0 / 0.25); }
+  .motion .hero-copy-line { opacity: 0; will-change: transform, opacity; }
 
   /* 처음 들어왔을 때 로고가 작게 시작해 천천히 제 크기로 커지며 나타남 */
   .motion .hero-logo-in { animation: hero-logo-in 2.4s cubic-bezier(0.33, 0, 0.15, 1) 0.15s both; }
@@ -109,6 +121,7 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
     const shade = hero.querySelector<HTMLElement>('.hero-shade')!;
     const logo = hero.querySelector<HTMLElement>('.hero-logo')!;
     const cue = hero.querySelector<HTMLElement>('.hero-cue')!;
+    const copyLines = [...hero.querySelectorAll<HTMLElement>('.hero-copy-line')];
     const header = document.getElementById('site-header');
 
     const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -148,6 +161,13 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
       // 스크롤 안내는 조금만 내려도 바로 사라짐
       cue.style.opacity = String(1 - clamp01(p / 0.05));
       logo.style.transform = `scale(${1 - 0.6 * g})`; // 위치 보정(-50%)은 Tailwind translate 속성이 따로 맡음
+
+      // 영상이 거의 꽉 찼을 때(진행도 50%~) 문구가 한 줄씩 아래에서 떠오름
+      copyLines.forEach((el, i) => {
+        const t = easeOut(clamp01((p - 0.5 - i * 0.06) / 0.15));
+        el.style.opacity = String(t);
+        el.style.transform = `translateY(${(1 - t) * 24}px)`;
+      });
 
       // 첫 화면(로고만 있을 때)엔 헤더를 숨기고, 영상 원이 커지기 시작하면 내려오게
       if (header) header.classList.toggle('is-hero-hidden', e < 0.12);

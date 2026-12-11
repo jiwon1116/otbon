@@ -24,6 +24,8 @@ export const site = {
   // 영상이 없거나 로딩 중일 땐 poster 사진(src/assets/factory/ 번호)이 보입니다.
   hero: {
     video: '/videos/hero.mp4',
+    // 화면 폭 768px 이하(휴대폰)에선 더 가벼운 720p 영상을 받음
+    videoMobile: '/videos/hero-mobile.mp4',
     poster: 33,
   },
 };
