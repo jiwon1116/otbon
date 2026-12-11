@@ -99,7 +99,21 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
   .motion .hero-shade { opacity: 0; }
   /* 밝은 장면에서도 글씨가 읽히도록 옅은 그림자 */
   .hero-copy { text-shadow: 0 1px 18px rgb(0 0 0 / 0.25); }
-  .motion .hero-copy-line { opacity: 0; will-change: transform, opacity; }
+  /* 문구는 영상이 꽉 차면 떠올라 5초간 보이고 사라짐 (JS가 .is-on / .is-gone 을 붙임) */
+  .motion .hero-copy-line {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .motion .hero-copy.is-on .hero-copy-line { opacity: 1; transform: none; }
+  .motion .hero-copy.is-gone .hero-copy-line {
+    opacity: 0;
+    transform: translateY(-12px);
+    transition-duration: 1.4s;
+  }
+  /* 문구가 사라지면 화면 어둡기 30% → 15%로 밝아짐 (불투명도는 스크롤이 맡으므로 배경색으로 조절) */
+  .hero-shade { transition: background-color 1.6s ease; }
+  .hero-shade.is-light { background-color: rgb(0 0 0 / 0.15); }
 
   /* 처음 들어왔을 때 로고가 작게 시작해 천천히 제 크기로 커지며 나타남 */
   .motion .hero-logo-in { animation: hero-logo-in 2.4s cubic-bezier(0.33, 0, 0.15, 1) 0.15s both; }
@@ -121,7 +135,17 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
     const shade = hero.querySelector<HTMLElement>('.hero-shade')!;
     const logo = hero.querySelector<HTMLElement>('.hero-logo')!;
     const cue = hero.querySelector<HTMLElement>('.hero-cue')!;
-    const copyLines = [...hero.querySelectorAll<HTMLElement>('.hero-copy-line')];
+    const copy = hero.querySelector<HTMLElement>('.hero-copy')!;
+
+    // 문구 상태: idle(대기) → on(보이는 중, 5초) → gone(사라짐). 위로 다시 올라가면 idle로 돌아가 다음에 또 보여 줌
+    let copyState: 'idle' | 'on' | 'gone' = 'idle';
+    let copyTimer = 0;
+    const setCopy = (state: typeof copyState) => {
+      copyState = state;
+      copy.classList.toggle('is-on', state === 'on');
+      copy.classList.toggle('is-gone', state === 'gone');
+      shade.classList.toggle('is-light', state === 'gone');
+    };
     const header = document.getElementById('site-header');
 
     const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -162,12 +186,14 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
       cue.style.opacity = String(1 - clamp01(p / 0.05));
       logo.style.transform = `scale(${1 - 0.6 * g})`; // 위치 보정(-50%)은 Tailwind translate 속성이 따로 맡음
 
-      // 영상이 거의 꽉 찼을 때(진행도 50%~) 문구가 한 줄씩 아래에서 떠오름
-      copyLines.forEach((el, i) => {
-        const t = easeOut(clamp01((p - 0.5 - i * 0.06) / 0.15));
-        el.style.opacity = String(t);
-        el.style.transform = `translateY(${(1 - t) * 24}px)`;
-      });
+      // 영상이 거의 꽉 찼을 때(진행도 55%~) 문구가 떠오르고, 5초 뒤 사라짐
+      if (p >= 0.55 && copyState === 'idle') {
+        setCopy('on');
+        copyTimer = window.setTimeout(() => setCopy('gone'), 5000);
+      } else if (p < 0.35 && copyState !== 'idle') {
+        clearTimeout(copyTimer);
+        setCopy('idle');
+      }
 
       // 첫 화면(로고만 있을 때)엔 헤더를 숨기고, 영상 원이 커지기 시작하면 내려오게
       if (header) header.classList.toggle('is-hero-hidden', e < 0.12);
