@@ -19,19 +19,19 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
   <span id="home" class="hero-anchor" aria-hidden="true"></span>
   <div class="hero-stage sticky top-0 h-svh min-h-[560px] overflow-hidden">
     <div class="hero-media absolute inset-0 overflow-hidden bg-ink">
+      <!-- 영상 주소는 아래 스크립트가 화면 폭을 보고 넣음 (Safari는 <source media> 조건을 무시해서 휴대폰에서도 PC용을 받음) -->
       <video
         class="hero-video absolute inset-0 h-full w-full object-cover"
         poster={poster.src}
+        data-src={site.hero.video}
+        data-src-mobile={site.hero.videoMobile}
         autoplay
         muted
         loop
         playsinline
         preload="metadata"
         aria-hidden="true"
-      >
-        <source src={site.hero.videoMobile} type="video/mp4" media="(max-width: 768px)" />
-        <source src={site.hero.video} type="video/mp4" />
-      </video>
+      ></video>
       <!-- 글씨가 잘 보이도록 전체를 고르게 살짝 어둡게 (아래만 진해지는 그림자 X) -->
       <div class="hero-shade absolute inset-0 bg-black/30"></div>
     </div>
@@ -97,6 +97,14 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
   }
   .motion .hero-video { transform: scale(1.15); will-change: transform; }
   .motion .hero-shade { opacity: 0; }
+  /* 아이폰에서 자동재생이 막히면(저전력 모드 등) 사진 위에 뜨는 기본 재생 버튼을 숨김. 터치하면 스크립트가 재생 */
+  .hero-video::-webkit-media-controls,
+  .hero-video::-webkit-media-controls-start-playback-button,
+  .hero-video::-webkit-media-controls-overlay-play-button {
+    display: none !important;
+    -webkit-appearance: none;
+  }
+
   /* 밝은 장면에서도 글씨가 읽히도록 옅은 그림자 */
   .hero-copy { text-shadow: 0 1px 18px rgb(0 0 0 / 0.25); }
   /* 문구는 영상이 꽉 차면 떠올라 5초간 보이고 사라짐 (JS가 .is-on / .is-gone 을 붙임) */
@@ -127,6 +135,25 @@ const poster = await getImage({ src: photo(site.hero.poster), width: 1920, forma
   import { onScrollFrame, motionOn, stickyProgress, clamp01, easeOut } from '../../../scripts/scroll';
 
   const hero = document.querySelector<HTMLElement>('[data-hero]');
+
+  // 영상: 화면 폭 768px 이하면 휴대폰용 영상, 아니면 PC용
+  const heroVideo = hero?.querySelector<HTMLVideoElement>('.hero-video');
+  if (heroVideo) {
+    const { src, srcMobile } = heroVideo.dataset;
+    heroVideo.src = (matchMedia('(max-width: 768px)').matches ? srcMobile : src) ?? '';
+    heroVideo.muted = true; // iOS는 속성뿐 아니라 실제 값도 음소거여야 자동재생
+    const tryPlay = () => heroVideo.play().catch(() => {});
+    heroVideo.play().catch(() => {
+      // 자동재생이 막힌 경우(아이폰 저전력 모드 등): 화면을 처음 터치/클릭할 때 재생
+      const onGesture = () => {
+        tryPlay();
+        removeEventListener('touchend', onGesture);
+        removeEventListener('click', onGesture);
+      };
+      addEventListener('touchend', onGesture, { passive: true });
+      addEventListener('click', onGesture);
+    });
+  }
 
   if (hero && motionOn()) {
     const stage = hero.querySelector<HTMLElement>('.hero-stage')!;
