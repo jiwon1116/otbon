@@ -29,7 +29,7 @@ const kindEn = (kind: string) => (kind === 'woven' ? 'WOVEN' : 'DAIMARU');
       <div class="fd-photo-col" data-reveal>
         <div class="fd-photo" data-fx-photo>
           {F.photo ? <img src={F.photo} alt="옷본이 개발한 원단" loading="lazy" /> : groups.flatMap((g, gi) => g.items.map((w, ci) => (
-            <img class:list={['fd-shot', gi === 0 && ci === 0 && 'is-on', w.still && 'is-still']} src={w.img} alt={w.color ? `${w.name} ${w.color} 원단` : w.name} loading="lazy" data-fx-shot data-g={gi} data-c={ci} />
+            <img class:list={['fd-shot', gi === 0 && ci === 0 && 'is-on']} src={w.img} alt={w.color ? `${w.name} ${w.color} 원단` : w.name} loading="lazy" data-fx-shot data-g={gi} data-c={ci} />
           )))}
         </div>
         {!F.photo && groups.length > 0 && (
@@ -106,11 +106,8 @@ const kindEn = (kind: string) => (kind === 'woven' ? 'WOVEN' : 'DAIMARU');
   .fd-photo { position: relative; aspect-ratio: 4 / 3.6; overflow: hidden; background: #faf6ee; }
   @media (min-width: 1024px) { .fd-photo { aspect-ratio: 4 / 5; } }
   .fd-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .fd-shot { opacity: 0; transform: scale(1.02); transition: opacity 1.4s ease; }
-  .fd-shot.is-on { opacity: 1; animation: fd-zoom 6s linear both; }
-  @keyframes fd-zoom { from { transform: scale(1.02); } to { transform: scale(1.1); } }
-  /* 잔무늬 원단은 확대하지 않음 (무늬가 일렁여 눈이 아픔) */
-  .fd-shot.is-still, .fd-shot.is-still.is-on { transform: none; animation: none; }
+  .fd-shot { opacity: 0; transition: opacity 1.4s ease; }
+  .fd-shot.is-on { opacity: 1; }
 
   /* 사진 아래 캡션 · 진행선 */
   .fd-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; color: var(--color-muted); }
