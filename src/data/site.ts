@@ -214,7 +214,8 @@ export const gallery = [
 //   side = 이름을 점의 왼쪽/오른쪽 중 어디에 쓸지, sub = 이름 밑 작은 글씨
 //   bend = 이 도시로 들어오는 선이 휘는 정도 (비우면 0.25, 음수면 반대쪽으로 휨)
 //   region = 나라 전체 대신 이 행정구역만 초록으로 칠함 (src/data/regions.json 의 id, 비우면 나라 전체)
-type City = { name: string; sub?: string; pin?: [number, number]; side?: 'left' | 'right'; bend?: number; region?: string };
+// caption = 이 도시에서만 따로 보여줄 설명 (비우면 나라 caption 을 씀)
+type City = { name: string; sub?: string; pin?: [number, number]; side?: 'left' | 'right'; bend?: number; region?: string; caption?: string[] };
 // zoom = 그 장면 확대 배율. 작을수록 멀리서 보임 (비우면 나라 크기에 맞춰 자동. 1.3 아래로는 지도 가장자리가 보일 수 있음)
 type Office = { code: number; name: string; role: string; caption: string[]; cities: City[]; zoom?: number };
 
@@ -233,7 +234,10 @@ export const network: { eyebrow: string; intro: { caption: string[]; name: strin
       caption: ['높은 완성도의 고품질 생산을 맡는', '옷본의 중국 단동 지사 입니다.'],
       cities: [
         { name: 'Dandong', sub: 'Liaoning', pin: [124.39, 40.13], side: 'left', region: 'CN-LN' },
-        { name: 'Weihai', sub: 'Shandong', pin: [122.12, 37.51], side: 'right', bend: 0.05, region: 'CN-SD' },
+        {
+          name: 'Weihai', sub: 'Shandong', pin: [122.12, 37.51], side: 'right', bend: 0.05, region: 'CN-SD',
+          caption: ['협력 공장과 함께 안정적인 생산을 이어가는', '옷본의 중국 위해 거점 입니다.'],
+        },
       ],
     },
     {

@@ -71,7 +71,7 @@ const offices = network.offices.map((o) => {
 const stops = offices.flatMap((o, office) =>
   o.cities.map((c, i) => {
     const prev = o.cities[i - 1] ?? c;
-    return { ...c, office, cx: c.x + (prev.x - c.x) * 0.4, cy: c.y + (prev.y - c.y) * 0.4, k: o.k };
+    return { ...c, office, caption: c.caption ?? o.caption, cx: c.x + (prev.x - c.x) * 0.4, cy: c.y + (prev.y - c.y) * 0.4, k: o.k };
   }),
 );
 
@@ -174,16 +174,17 @@ const hrefs = offices.map((_, i) => (branchInfo[i] ? `/branches#${branchInfo[i].
       <a href="/branches" class="net-more">지사 소개 보기<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
     </div>
 
-    {offices.map((o, i) => (
+    {/* 정거장(도시)마다 글자 묶음 하나. 도시에 caption 이 있으면 그 설명, 없으면 나라 설명 */}
+    {stops.map((st) => { const o = offices[st.office]; const i = st.office; return (
       <div class="net-panel pointer-events-none absolute inset-x-0 bottom-[8%] px-4 text-center">
         <p class="text-xs font-medium tracking-[0.25em] text-white/70 sm:text-sm">{o.role}</p>
         <p class="mt-4 text-base font-normal leading-relaxed sm:text-xl">
-          {o.caption.map((line) => <span class="block">{line}</span>)}
+          {st.caption.map((line) => <span class="block">{line}</span>)}
         </p>
         <h2 class="mt-6 text-6xl font-semibold tracking-tight sm:text-8xl lg:text-9xl">{o.name}</h2>
         <a href={hrefs[i]} class="net-more">{branchInfo[i]?.name ?? o.name} 보기<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg></a>
       </div>
-    ))}
+    ); })}
 
     <!-- 움직임이 없을 때: 세 곳을 한 줄로 -->
     <ul class="net-static absolute inset-x-0 bottom-[8%] flex justify-center gap-8 px-4 text-center sm:gap-16">
@@ -308,8 +309,9 @@ const hrefs = offices.map((_, i) => (branchInfo[i] ? `/branches#${branchInfo[i].
     const smooth = (t: number) => t * t * (3 - 2 * t);
 
     let current = -1;
-    // 장면마다 보여줄 글자 묶음 번호 (0 = 첫 장면, 그다음은 나라 순서)
-    const scenePanel = [0, ...(JSON.parse(section.dataset.stopOffices!) as number[]).map((o) => o + 1)];
+    // 장면마다 보여줄 글자 묶음 번호 (0 = 첫 장면, 그다음은 정거장 순서)
+    const stopOffice = JSON.parse(section.dataset.stopOffices!) as number[];
+    const scenePanel = [0, ...stopOffice.map((_, i) => i + 1)];
 
     // 세로로 긴 화면(모바일)에선 세계 지도 양옆이 잘리므로, 첫 장면을 한국 쪽으로 옮겨 한국이 보이게 함
     const world0 = { ...cams[0] };
@@ -387,7 +389,7 @@ const hrefs = offices.map((_, i) => (branchInfo[i] ? `/branches#${branchInfo[i].
     // 지도를 누르면 지금 보이는 나라의 지사 소개로 (첫 장면이면 지사 소개 맨 위)
     const hrefs: string[] = JSON.parse(section.dataset.hrefs!);
     section.querySelector('.net-map')!.addEventListener('click', () => {
-      location.href = current >= 0 ? hrefs[scenePanel[current + 1] - 1] : '/branches';
+      location.href = current >= 0 ? hrefs[stopOffice[current]] : '/branches';
     });
 
     onScrollFrame(render, measure);
