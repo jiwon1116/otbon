@@ -236,7 +236,7 @@ export const network: { eyebrow: string; intro: { caption: string[]; name: strin
         { name: 'Dandong', sub: 'Liaoning', pin: [124.39, 40.13], side: 'left', region: 'CN-LN' },
         {
           name: 'Weihai', sub: 'Shandong', pin: [122.12, 37.51], side: 'right', bend: 0.05, region: 'CN-SD',
-          caption: ['협력 공장과 함께 안정적인 생산을 이어가는', '옷본의 중국 위해 거점 입니다.'],
+          caption: ['협력 공장과 함께 안정적인 생산을 이어가는', '옷본의 중국 위해 지사 입니다.'],
         },
       ],
     },
